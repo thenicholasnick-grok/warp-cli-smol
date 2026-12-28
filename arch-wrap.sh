@@ -86,6 +86,7 @@ depends=(
   'iproute2'
   'libcap'
   'libgcc'
+  'libstdc++'
   'libpcap'
   'nftables'
   'nss'
@@ -129,7 +130,7 @@ fi
 if [[ "$(id -u)" -eq 0 ]]; then
   # makepkg -f --noconfirm refuses to build while these runtime depends are absent.
   pacman -Sy --noconfirm --needed \
-    ca-certificates dbus glibc gnupg iproute2 libcap libgcc libpcap nftables nss systemd tpm2-tss
+    ca-certificates dbus glibc gnupg iproute2 libcap libgcc libstdc++ libpcap nftables nss systemd tpm2-tss
   id builder >/dev/null 2>&1 || useradd --create-home --user-group builder
   chown -R builder:builder "$build"
   runuser -u builder -- bash -c "cd $(printf '%q' "$build") && makepkg -f --noconfirm"

@@ -173,6 +173,19 @@ ensure_tss_depends() {
   printf '%s, %s' "$raw" "$mu_pkg"
 }
 
+# warp-cli, warp-svc, warp-diag, and warp-dex need libstdc++.so.6.
+# Upstream Depends omits libstdc++6. The dropped WebKit/AppIndicator
+# packages were what pulled it in.
+ensure_libstdcxx_depends() {
+  local raw="$1"
+  if depends_has_prefix "$raw" "libstdc++6"; then
+    printf '%s' "$raw"
+    return 0
+  fi
+  log "Adding Depends item: libstdc++6 (provides libstdc++.so.6)"
+  printf '%s, %s' "$raw" "libstdc++6"
+}
+
 # Print Version, Filename, and SHA256 (may be empty) for the upstream package.
 # Handles blank-line-separated stanzas in a Debian Packages index.
 parse_upstream_stanza() {
@@ -293,7 +306,7 @@ prove_control() {
 
 prove_warp_cli() {
   local bin="$1"
-  print_banner "PROOF 2: readelf -d bin/warp-cli NEEDED is only libc, libm, libgcc_s"
+  print_banner "PROOF 2: readelf -d bin/warp-cli NEEDED is only libc, libm, libgcc_s, libstdc++"
   readelf -d "$bin"
   printf '\nNEEDED libraries:\n'
   local lib ok=1 count=0
@@ -302,7 +315,7 @@ prove_warp_cli() {
     count=$((count + 1))
     printf '  NEEDED: %s\n' "$lib"
     case "$lib" in
-      libc.so.*|libm.so.*|libgcc_s.so.*)
+      libc.so.*|libm.so.*|libgcc_s.so.*|libstdc++.so.*)
         ;;
       ld-linux*.so.*)
         # Dynamic linker is listed as NEEDED; not a library dependency.
@@ -318,9 +331,9 @@ prove_warp_cli() {
     die "PROOF 2 FAILED: warp-cli has no NEEDED entries"
   fi
   if ((ok != 1)); then
-    die "PROOF 2 FAILED: warp-cli NEEDED is not limited to libc, libm, libgcc_s"
+    die "PROOF 2 FAILED: warp-cli NEEDED is not limited to libc, libm, libgcc_s, libstdc++"
   fi
-  log "PROOF 2 PASSED: warp-cli NEEDED shows only libc, libm, libgcc_s"
+  log "PROOF 2 PASSED: warp-cli NEEDED shows only libc, libm, libgcc_s, libstdc++"
 }
 
 prove_warp_svc() {
@@ -389,6 +402,7 @@ orig_depends="$(awk -F ': ' '/^Depends: / {sub(/^Depends: /, ""); print; exit}' 
 [[ -n "$orig_depends" ]] || die "missing Depends in upstream control"
 new_depends="$(filter_depends "$orig_depends")"
 new_depends="$(ensure_tss_depends "$new_depends")"
+new_depends="$(ensure_libstdcxx_depends "$new_depends")"
 log "New Depends: ${new_depends}"
 
 rewrite_control "$control" "${control}.new" "$new_depends"
