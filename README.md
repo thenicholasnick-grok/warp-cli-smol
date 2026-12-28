@@ -105,7 +105,7 @@ Must be this Apple-style XML plist `<dict>` (not key=value). Placeholders only â
 - Installs `dpkg-dev` and `binutils`.
 - Runs `./repack.sh bookworm` and `./repack.sh trixie` against the live indexes from [Cloudflare's public APT repo](https://pkg.cloudflareclient.com) (`dists/<suite>/main/binary-amd64/Packages`). The job fails if either suite fails, if Filename is not under `pool/<suite>/`, or if any proof fails:
   1. New control has no `webkit` and no `appindicator`.
-  2. `readelf -d` on `bin/warp-cli` `NEEDED` is only `libc`, `libm`, `libgcc_s`.
+  2. `readelf -d` on `bin/warp-cli` `NEEDED` is only `libc`, `libm`, `libgcc_s`, `libstdc++`.
   3. `readelf -d` on `bin/warp-svc` does not show webkit or gtk.
 - Wraps that trixie `.deb` with `./arch-wrap.sh` inside Arch Linux (`makepkg`). It does not fetch Cloudflare again.
 - Uploads both versioned `.deb`s and the Arch package with `actions/upload-artifact` (`retention-days: 14`).
